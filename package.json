@@ -1,0 +1,55 @@
+{
+  "name": "rippling-mcp",
+  "version": "0.2.0",
+  "description": "Personal MCP server for Rippling HRIS — local-only, allowlist-gated, audit-logged.",
+  "keywords": [
+    "mcp",
+    "rippling",
+    "hris",
+    "model-context-protocol"
+  ],
+  "license": "MIT",
+  "author": "Alex Horne",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AlexHorne84/rippling-mcp.git"
+  },
+  "homepage": "https://github.com/AlexHorne84/rippling-mcp",
+  "bugs": {
+    "url": "https://github.com/AlexHorne84/rippling-mcp/issues"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "rippling-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "scripts",
+    "TUTORIAL.md",
+    "rippling-config.example.json"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/index.ts",
+    "setup": "node scripts/setup.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

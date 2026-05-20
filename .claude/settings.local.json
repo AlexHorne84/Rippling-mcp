@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -f package-lock.json)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npm test *)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git -c user.email=ahorne@primary.vc -c user.name=\"Alex Horne\" commit -q -m \"initial commit \\(baseline\\)\")",
+      "Bash(git checkout *)"
+    ]
+  }
+}

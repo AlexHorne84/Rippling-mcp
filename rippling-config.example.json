@@ -1,0 +1,8 @@
+{
+  "allowedDepartmentIds": [
+    "REPLACE-with-department-id-or-remove-this-field-for-full-access"
+  ],
+  "allowedGroupIds": [
+    "REPLACE-with-group-id-or-remove-this-field-for-full-access"
+  ]
+}
