@@ -9,11 +9,11 @@ export interface RipplingConfig {
   configPath: string | null;
 }
 
-const DEFAULT_BASE_URL = "https://api.rippling.com/platform/api";
+const DEFAULT_BASE_URL = "https://rest.ripplingapis.com";
 
 const ALLOWED_BASE_HOSTS = new Set([
-  "api.rippling.com",
-  "sandbox.rippling.com",
+  "rest.ripplingapis.com",
+  "rest.ripplingpreviewapis.com",
 ]);
 
 export class ConfigError extends Error {

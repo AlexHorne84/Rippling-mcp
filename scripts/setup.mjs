@@ -37,7 +37,7 @@ function maskedToken(t) {
 }
 
 async function validateToken(token, baseUrl) {
-  const url = `${baseUrl.replace(/\/+$/, "")}/departments?limit=1`;
+  const url = `${baseUrl.replace(/\/+$/, "")}/departments/`;
   try {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
@@ -96,11 +96,10 @@ async function main() {
     token = await ask("Token cannot be empty. Paste your token: ");
   }
 
-  const baseUrl =
-    (await ask(
-      "Base URL [https://api.rippling.com/platform/api] (or https://sandbox.rippling.com/api/platform/api): ",
-      "https://api.rippling.com/platform/api"
-    ));
+  const baseUrl = await ask(
+    "Base URL [https://rest.ripplingapis.com] (or https://rest.ripplingpreviewapis.com for preview): ",
+    "https://rest.ripplingapis.com"
+  );
 
   const verify = await askYesNo("Verify token against /departments now?", true);
   if (verify) {

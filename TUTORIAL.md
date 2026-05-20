@@ -127,15 +127,22 @@ end):
 > 6. Copy the token. **You will only see it once.** Save it in your password
 >    manager.
 >
-> **Scope checklist (read-only, recommended starting point):**
-> - Company Read
-> - Employees Read
-> - Departments / Work Locations Read
-> - Leave Read
+> **Scope checklist (read-only, recommended starting point — this MCP wraps
+> Rippling API Tier 1):**
+> - `companies.read`
+> - `departments.read`
+> - `workers.read`
+> - `work-locations.read`
+> - `teams.read`
+> - `titles.read`
+> - `functions.read`
+> - `custom-fields.read`
+> - `users.read`
+> - `supergroups.read`
 >
-> **If you also want to approve leave or edit groups from chat, add:**
-> - Leave Write
-> - Groups Write
+> Add `*.read-write` only for resources you intend to mutate. Leave management,
+> payroll, and time-tracking are NOT in Tier 1, so don't worry about those
+> scopes here.
 >
 > Do not enable scopes you don't intend to use. You can always rotate the token
 > later with more or fewer scopes.
@@ -214,12 +221,14 @@ If Claude says it has no Rippling tools available:
   "RIPPLING_API_TOKEN is required", the env var isn't being passed through.
   Check the config snippet.
 
-Then try one more, to verify the prompt-injection guard:
+Then try one more, to verify the worker tool + filter:
 
-> "Show me the company's PTO balances for everyone."
+> "List 5 active workers using Rippling, filtering by `status='ACTIVE'`."
 
-Claude should refuse politely (no such bulk endpoint), but the `_note` preamble
-should be visible if you turn on the MCP debug panel.
+Claude should call `list_workers(filter="status='ACTIVE'", cursor=undefined)`
+and return real worker records. If the response includes free-text fields like
+titles or names, the `_note` preamble (visible in the MCP debug panel) warns
+the LLM to treat those as untrusted user content.
 
 ---
 
@@ -249,7 +258,7 @@ Wrap up:
 | Error | Cause | Fix |
 |---|---|---|
 | `RIPPLING_API_TOKEN is required` | env var not passed by Claude Desktop | check the `env` block in `claude_desktop_config.json` |
-| `host must be one of api.rippling.com…` | wrong base URL | unset `RIPPLING_BASE_URL` or use sandbox URL |
+| `host must be one of rest.ripplingapis.com…` | wrong base URL | unset `RIPPLING_BASE_URL` or use the preview URL `https://rest.ripplingpreviewapis.com` |
 | `Allowlist denied: department <id>` | the requested department isn't in your allowlist | add it to `rippling-config.json` or remove the allowlist field |
 | `Destructive operation X requires { confirm: true }` | safety gate | retry the tool call with `confirm: true` |
 | 401 on every call | token revoked / wrong | regenerate in Rippling, re-run `npm run setup` |

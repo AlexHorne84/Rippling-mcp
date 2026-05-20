@@ -3,12 +3,11 @@ import { z } from "zod";
 import type { RipplingClient } from "../client.js";
 import type { RipplingConfig } from "../config.js";
 import { defineTool } from "../define-tool.js";
-import {
-  assertGroupAllowed,
-  confirmSchema,
-  idSchema,
-  requireConfirm,
-} from "../guards.js";
+import { assertGroupAllowed, idSchema } from "../guards.js";
+
+const cursor = z.string().min(1).max(2048).optional();
+const filter = z.string().min(1).max(2048).optional();
+const expand = z.string().min(1).max(2048).optional();
 
 export function registerGroupTools(
   server: McpServer,
@@ -16,86 +15,90 @@ export function registerGroupTools(
   config: RipplingConfig
 ): void {
   defineTool(server, {
-    name: "list_groups",
+    name: "list_supergroups",
     description:
-      "List all groups visible to the API token. Filtered to the allowlist if one is configured.",
-    schema: {},
-    handler: async () => {
-      const rows = await client.call<Array<Record<string, unknown>>>("/groups");
-      if (!Array.isArray(rows) || config.allowedGroupIds === null) return rows;
+      "List supergroups (Rippling's name for groups). Read-only in Tier 1 API. " +
+      "Filtered by the configured allowlist when set.",
+    schema: { cursor, expand },
+    handler: async ({ cursor: c, expand: e }) => {
+      const page = await client.list<Record<string, unknown>>("/supergroups/", {
+        cursor: c,
+        expand: e,
+      });
+      if (config.allowedGroupIds === null) return page;
       const allow = new Set(config.allowedGroupIds);
-      return rows.filter((r) => {
-        const id = r.id ?? r.groupId ?? r.spokeId;
-        return typeof id === "string" && allow.has(id);
+      return {
+        ...page,
+        results: (page.results ?? []).filter((r) => {
+          const id = r.id;
+          return typeof id === "string" && allow.has(id);
+        }),
+      };
+    },
+  });
+
+  defineTool(server, {
+    name: "get_supergroup",
+    description: "Get a single supergroup by ID. Allowlist-gated.",
+    schema: { id: idSchema, expand },
+    argSummary: ({ id }) => ({ id }),
+    handler: ({ id, expand: e }) => {
+      assertGroupAllowed(config, id);
+      return client.call(`/supergroups/${encodeURIComponent(id)}/`, {
+        query: { expand: e },
       });
     },
   });
 
   defineTool(server, {
-    name: "create_group",
-    description:
-      "Create a new group. DESTRUCTIVE (writes data) — requires confirm: true.",
-    schema: {
-      name: z.string().min(1).max(256),
-      spokeId: idSchema.describe("Unique identifier from your system"),
-      userIds: z.array(idSchema).min(0).max(5000),
-      confirm: confirmSchema,
-    },
-    argSummary: ({ name, spokeId, userIds }) => ({
-      spokeId,
-      name,
-      userCount: userIds.length,
-    }),
-    handler: async ({ name, spokeId, userIds, confirm }) => {
-      requireConfirm("create_group", confirm);
-      return client.call("/groups", {
-        method: "POST",
-        body: { name, spokeId, userIds },
-      });
+    name: "list_supergroup_members",
+    description: "List members of a supergroup. Allowlist-gated.",
+    schema: { group_id: idSchema, cursor },
+    argSummary: ({ group_id }) => ({ group_id }),
+    handler: ({ group_id, cursor: c }) => {
+      assertGroupAllowed(config, group_id);
+      return client.list(
+        `/supergroups/${encodeURIComponent(group_id)}/members/`,
+        { cursor: c }
+      );
     },
   });
 
   defineTool(server, {
-    name: "update_group",
-    description:
-      "Update a group's name or members. Allowlist-gated. DESTRUCTIVE — requires confirm: true.",
-    schema: {
-      groupId: idSchema,
-      name: z.string().min(1).max(256).optional(),
-      userIds: z.array(idSchema).min(0).max(5000).optional(),
-      confirm: confirmSchema,
-    },
-    argSummary: ({ groupId, userIds }) => ({
-      groupId,
-      ...(userIds !== undefined ? { userCount: userIds.length } : {}),
-    }),
-    handler: async ({ groupId, name, userIds, confirm }) => {
-      requireConfirm("update_group", confirm);
-      assertGroupAllowed(config, groupId);
-      const body: Record<string, unknown> = {};
-      if (name !== undefined) body.name = name;
-      if (userIds !== undefined) body.userIds = userIds;
-      return client.call(`/groups/${encodeURIComponent(groupId)}`, {
-        method: "PUT",
-        body,
-      });
-    },
+    name: "list_business_partner_groups",
+    description: "List business partner groups (Rippling Tier 1).",
+    schema: { cursor, expand, filter },
+    handler: ({ cursor: c, expand: e, filter: f }) =>
+      client.list("/business-partner-groups/", { cursor: c, expand: e, filter: f }),
   });
 
   defineTool(server, {
-    name: "delete_group",
-    description:
-      "Delete a group permanently. DESTRUCTIVE — requires confirm: true. Allowlist-gated.",
-    schema: {
-      groupId: idSchema,
-      confirm: confirmSchema,
-    },
-    argSummary: ({ groupId }) => ({ groupId }),
-    handler: async ({ groupId, confirm }) => {
-      requireConfirm("delete_group", confirm);
-      assertGroupAllowed(config, groupId);
-      await client.call(`/groups/${encodeURIComponent(groupId)}`, { method: "DELETE" });
-      return { deleted: groupId };
-    },
+    name: "get_business_partner_group",
+    description: "Get a single business partner group by ID.",
+    schema: { id: idSchema, expand },
+    argSummary: ({ id }) => ({ id }),
+    handler: ({ id, expand: e }) =>
+      client.call(`/business-partner-groups/${encodeURIComponent(id)}/`, {
+        query: { expand: e },
+      }),
+  });
+
+  defineTool(server, {
+    name: "list_business_partners",
+    description: "List business partners (people in business partner groups).",
+    schema: { cursor, expand, filter },
+    handler: ({ cursor: c, expand: e, filter: f }) =>
+      client.list("/business-partners/", { cursor: c, expand: e, filter: f }),
+  });
+
+  defineTool(server, {
+    name: "get_business_partner",
+    description: "Get a single business partner by ID.",
+    schema: { id: idSchema, expand },
+    argSummary: ({ id }) => ({ id }),
+    handler: ({ id, expand: e }) =>
+      client.call(`/business-partners/${encodeURIComponent(id)}/`, {
+        query: { expand: e },
+      }),
   });
 }

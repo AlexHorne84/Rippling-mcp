@@ -16,16 +16,16 @@ describe("loadConfig", () => {
 
   it("accepts default base URL", () => {
     const cfg = loadConfig({ RIPPLING_API_TOKEN: "x" });
-    expect(cfg.baseUrl).toBe("https://api.rippling.com/platform/api");
+    expect(cfg.baseUrl).toBe("https://rest.ripplingapis.com");
     expect(cfg.allowedDepartmentIds).toBeNull();
   });
 
-  it("accepts sandbox base URL", () => {
+  it("accepts preview base URL", () => {
     const cfg = loadConfig({
       RIPPLING_API_TOKEN: "x",
-      RIPPLING_BASE_URL: "https://sandbox.rippling.com/api/platform/api",
+      RIPPLING_BASE_URL: "https://rest.ripplingpreviewapis.com",
     });
-    expect(cfg.baseUrl).toBe("https://sandbox.rippling.com/api/platform/api");
+    expect(cfg.baseUrl).toBe("https://rest.ripplingpreviewapis.com");
   });
 
   it("rejects non-rippling base URL (SSRF guard)", () => {
@@ -41,7 +41,7 @@ describe("loadConfig", () => {
     expect(() =>
       loadConfig({
         RIPPLING_API_TOKEN: "x",
-        RIPPLING_BASE_URL: "http://api.rippling.com/platform/api",
+        RIPPLING_BASE_URL: "http://rest.ripplingapis.com",
       })
     ).toThrow(/must use https/);
   });

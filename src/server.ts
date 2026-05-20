@@ -2,11 +2,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { RipplingClient } from "./client.js";
 import { loadConfig, type RipplingConfig } from "./config.js";
 import { registerCompanyTools } from "./tools/company.js";
-import { registerEmployeeTools } from "./tools/employees.js";
+import { registerWorkerTools } from "./tools/employees.js";
 import { registerOrganizationTools } from "./tools/organization.js";
-import { registerLeaveTools } from "./tools/leave.js";
 import { registerGroupTools } from "./tools/groups.js";
-import { registerActivityTools } from "./tools/activity.js";
+import { registerReportTools } from "./tools/reports.js";
 import { registerPassthroughTools } from "./tools/passthrough.js";
 
 export const SERVER_NAME = "rippling-mcp";
@@ -18,11 +17,10 @@ export function createServer(config?: RipplingConfig): McpServer {
   const client = new RipplingClient(resolved);
 
   registerCompanyTools(server, client, resolved);
-  registerEmployeeTools(server, client, resolved);
+  registerWorkerTools(server, client, resolved);
   registerOrganizationTools(server, client);
-  registerLeaveTools(server, client);
   registerGroupTools(server, client, resolved);
-  registerActivityTools(server, client);
+  registerReportTools(server, client);
   registerPassthroughTools(server, client);
 
   return server;

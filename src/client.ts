@@ -7,6 +7,12 @@ export interface RequestOptions {
   body?: unknown;
 }
 
+export interface RipplingListResponse<T = unknown> {
+  results: T[];
+  next_link?: string;
+  __meta?: unknown;
+}
+
 interface RateLimitState {
   remaining: number | null;
   resetEpochMs: number | null;
@@ -96,6 +102,39 @@ export class RipplingClient {
     return (await response.json()) as T;
   }
 
+  /** Fetch a single page of a Tier 1 list endpoint. */
+  async list<T = Record<string, unknown>>(
+    endpoint: string,
+    params: {
+      cursor?: string;
+      filter?: string;
+      expand?: string;
+      order_by?: string;
+    } = {}
+  ): Promise<RipplingListResponse<T>> {
+    return this.call<RipplingListResponse<T>>(endpoint, { query: params });
+  }
+
+  /** Paginate through every page of a list endpoint, returning the merged results. */
+  async listAll<T = Record<string, unknown>>(
+    endpoint: string,
+    params: { filter?: string; expand?: string; order_by?: string } = {},
+    maxPages = 100
+  ): Promise<T[]> {
+    const out: T[] = [];
+    let cursor: string | undefined;
+    for (let i = 0; i < maxPages; i++) {
+      const page = await this.list<T>(endpoint, { ...params, cursor });
+      if (Array.isArray(page.results)) out.push(...page.results);
+      const next = page.next_link;
+      if (!next) break;
+      const parsedCursor = extractCursor(next);
+      if (!parsedCursor) break;
+      cursor = parsedCursor;
+    }
+    return out;
+  }
+
   async passthrough(
     method: string,
     endpoint: string,
@@ -111,5 +150,14 @@ export class RipplingClient {
       body,
       query,
     });
+  }
+}
+
+function extractCursor(nextLink: string): string | undefined {
+  try {
+    const u = new URL(nextLink);
+    return u.searchParams.get("cursor") ?? undefined;
+  } catch {
+    return undefined;
   }
 }
